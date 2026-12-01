@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Sign up{% endblock %}
+
+{% block content %}
+    <section class="narrow">
+      <h1>Create an account</h1>
+      <form method="post">
+        {% csrf_token %}
+        <fieldset>
+          <legend>New account</legend>
+
+          {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
+
+          <label for="id_role">{{ form.role.label }}</label>
+          {{ form.role }}
+
+          <!-- Teachers: only names that are on the staff list can be chosen -->
+          <div id="teacher-field">
+            <label for="id_teacher">{{ form.teacher.label }}</label>
+            {{ form.teacher }}
+            {% for error in form.teacher.errors %}<p class="error">{{ error }}</p>{% endfor %}
+            <p class="hint">Only teachers on the school's staff list can register.</p>
+          </div>
+
+          <!-- Students: anyone can sign up -->
+          <div id="name-field">
+            <label for="id_first_name">{{ form.first_name.label }}</label>
+            {{ form.first_name }}
+            {% for error in form.first_name.errors %}<p class="error">{{ error }}</p>{% endfor %}
+          </div>
+
+          <label for="id_username">Username</label>
+          {{ form.username }}
+          {% for error in form.username.errors %}<p class="error">{{ error }}</p>{% endfor %}
+
+          <label for="id_password1">Password</label>
+          {{ form.password1 }}
+          {% for error in form.password1.errors %}<p class="error">{{ error }}</p>{% endfor %}
+
+          <label for="id_password2">Password confirmation</label>
+          {{ form.password2 }}
+          {% for error in form.password2.errors %}<p class="error">{{ error }}</p>{% endfor %}
+
+          <div class="form-actions">
+            <button type="submit">Sign up</button>
+            <a href="{% url 'login' %}">I already have an account</a>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/signup.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,115 @@
+from datetime import date
+
+from django import forms
+from django.contrib.auth.forms import UserCreationForm
+
+from .models import Issue, SchoolSettings, Teacher, TimetableEntry
+from .timetable import parse_timetable_csv
+
+
+# ---------------- SIGNUP ----------------
+class SignupForm(UserCreationForm):
+    first_name = forms.CharField(label="Full name", max_length=150, required=False)
+    role = forms.ChoiceField(
+        label="I am a",
+        choices=[("student", "Student"), ("teacher", "Teacher")],
+        initial="student",
+    )
+    teacher = forms.ModelChoiceField(
+        label="Pick your name from the staff list",
+        queryset=Teacher.objects.none(),            # filled in __init__ (only teachers that have no account yet)
+        required=False,
+        empty_label="Choose your name",
+    )
+
+    field_order = ["role", "teacher", "first_name", "username", "password1", "password2"]
+
+    class Meta(UserCreationForm.Meta):
+        fields = ("username", "first_name")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["teacher"].queryset = Teacher.objects.filter(user__isnull=True)
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("role") == "teacher":
+            # Teachers can only sign up if they are on the staff list
+            if not cleaned.get("teacher"):
+                self.add_error("teacher", "Teachers must pick their name from the staff list.")
+        elif not (cleaned.get("first_name") or "").strip():
+            self.add_error("first_name", "Please enter your full name.")
+        return cleaned
+
+
+# ---------------- SETTINGS (teachers) ----------------
+class TermSettingsForm(forms.ModelForm):
+    class Meta:
+        model = SchoolSettings
+        fields = ["term_system", "term_start_date"]
+        widgets = {"term_start_date": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["term_system"].required = True
+        self.fields["term_system"].empty_label = None
+
+
+# ---------------- TIMETABLE ----------------
+class TimetableUploadForm(forms.Form):
+    file = forms.FileField(
+        label="CSV file",
+        widget=forms.FileInput(attrs={"accept": ".csv,text/csv"}),
+    )
+
+    def clean_file(self):
+        f = self.cleaned_data["file"]
+        if not f.name.lower().endswith(".csv"):
+            raise forms.ValidationError("Please upload a .csv file.")
+        if f.size > 1024 * 1024:
+            raise forms.ValidationError("File is too big (max 1 MB).")
+
+        rows, errors = parse_timetable_csv(f.read())   # read + check every row
+        if errors:
+            raise forms.ValidationError(errors)        # nothing is saved if any row is wrong
+        self.rows = rows                               # the view saves these
+        return f
+
+
+class ClassForm(forms.ModelForm):
+    """
+    Add / edit ONE class of the timetable (used by the admin).
+    The rules (end after start, no duplicate class in the same slot) are CHECK / UNIQUE constraints
+    on the TimetableEntry table, and the form shows their messages instead of crashing.
+    """
+    class Meta:
+        model = TimetableEntry
+        fields = ["day", "subject", "start_time", "end_time", "room"]
+        widgets = {
+            "start_time": forms.TimeInput(format="%H:%M", attrs={"type": "time"}),
+            "end_time": forms.TimeInput(format="%H:%M", attrs={"type": "time"}),
+        }
+
+
+# ---------------- REPORT AN ISSUE ----------------
+class IssueForm(forms.ModelForm):
+    class Meta:
+        model = Issue
+        fields = ["category", "date_concerned", "details"]
+        labels = {"category": "Request type", "date_concerned": "Date concerned"}
+        widgets = {
+            "date_concerned": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+            "details": forms.Textarea(attrs={"placeholder": "Tell us what happened..."}),
+        }
+
+    def clean_date_concerned(self):
+        chosen = self.cleaned_data["date_concerned"]
+        if chosen > date.today():
+            raise forms.ValidationError("The date cannot be in the future.")
+        return chosen
+
+    def clean_details(self):
+        details = self.cleaned_data["details"].strip()
+        if len(details) < 10:
+            raise forms.ValidationError("Please write at least 10 characters.")
+        return details

@@ -1,0 +1,12 @@
+{# Needs: s (a summary), policy.  Shows the warning / critical banner. #}
+{% if s.level == "critical" %}
+  <div class="alert critical" role="alert">
+    <strong>Critical.</strong> Your attendance is {{ s.pct|floatformat:1 }}%, which is {{ policy.critical }}% or lower.
+    Attend the next {{ s.must_attend }} class{{ s.must_attend|pluralize:"es" }} in a row to get back above {{ policy.warning }}%.
+  </div>
+{% elif s.level == "warning" %}
+  <div class="alert warning" role="alert">
+    <strong>Warning.</strong> Your attendance is {{ s.pct|floatformat:1 }}%, which is {{ policy.warning }}% or lower.
+    Attend the next {{ s.must_attend }} class{{ s.must_attend|pluralize:"es" }} in a row to get back above {{ policy.warning }}%.
+  </div>
+{% endif %}

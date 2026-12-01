@@ -1,0 +1,21 @@
+day,start,end,subject,room,teacher
+Monday,09:00,09:50,Mathematics,R101,Ms Rao
+Monday,10:00,10:50,English,R102,Mr Khan
+Monday,11:10,12:00,Physics,Lab 1,Mr Iyer
+Monday,12:10,13:00,Computer Science,Lab 3,Ms Das
+Tuesday,09:00,09:50,Chemistry,Lab 2,Dr Nair
+Tuesday,10:00,10:50,Mathematics,R101,Ms Rao
+Tuesday,11:10,12:00,Biology,Lab 2,Mr Thomas
+Tuesday,12:10,13:00,English,R102,Mr Khan
+Wednesday,09:00,09:50,Computer Science,Lab 3,Ms Das
+Wednesday,10:00,10:50,Physics,Lab 1,Mr Iyer
+Wednesday,11:10,12:00,Mathematics,R101,Ms Rao
+Wednesday,12:10,13:00,Physical Education,Ground,Coach Singh
+Thursday,09:00,09:50,English,R102,Mr Khan
+Thursday,10:00,10:50,Chemistry,Lab 2,Dr Nair
+Thursday,11:10,12:00,Computer Science,Lab 3,Ms Das
+Thursday,12:10,13:00,Mathematics,R101,Ms Rao
+Friday,09:00,09:50,Biology,Lab 2,Mr Thomas
+Friday,10:00,10:50,Mathematics,R101,Ms Rao
+Friday,11:10,12:00,English,R102,Mr Khan
+Friday,12:10,13:00,Physics,Lab 1,Mr Iyer

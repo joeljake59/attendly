@@ -1,0 +1,152 @@
+{
+  "note": "All the demo/dummy data lives here, not in the code. Edit this file and run: python manage.py seed_demo --reset",
+  "demo_accounts": {
+    "student": {
+      "username": "student",
+      "password": "student123",
+      "name": "Demo Student"
+    },
+    "teacher": {
+      "username": "iyer",
+      "password": "iyer123",
+      "teacher": "Mr Iyer"
+    },
+    "admin": {
+      "username": "admin",
+      "password": "admin123",
+      "name": "Demo Admin"
+    }
+  },
+  "term_systems": [
+    {
+      "name": "Semester",
+      "months": 4
+    },
+    {
+      "name": "Trimester",
+      "months": 3
+    }
+  ],
+  "active_term_system": "Semester",
+  "term_started_months_ago": 2,
+  "issue_types": [
+    "Correct an absence",
+    "Explain a late arrival",
+    "Report a system issue",
+    "Something else"
+  ],
+  "teachers": [
+    "Ms Rao",
+    "Mr Khan",
+    "Mr Iyer",
+    "Dr Nair",
+    "Ms Das",
+    "Mr Thomas",
+    "Coach Singh"
+  ],
+  "subjects": {
+    "Mathematics": "Ms Rao",
+    "English": "Mr Khan",
+    "Physics": "Mr Iyer",
+    "Chemistry": "Dr Nair",
+    "Computer Science": "Ms Das",
+    "Biology": "Mr Thomas",
+    "Physical Education": "Coach Singh"
+  },
+  "dummy_students": [
+    {
+      "username": "aisha",
+      "name": "Aisha Mensah"
+    },
+    {
+      "username": "jayden",
+      "name": "Jayden Lewis"
+    },
+    {
+      "username": "sofia",
+      "name": "Sofia Khan",
+      "targets": {
+        "Physics": 78
+      }
+    },
+    {
+      "username": "liam",
+      "name": "Liam Patel",
+      "targets": {
+        "Physics": 77
+      }
+    },
+    {
+      "username": "mei",
+      "name": "Mei Chen",
+      "targets": {
+        "Physics": 74
+      }
+    },
+    {
+      "username": "omar",
+      "name": "Omar Farouk",
+      "targets": {
+        "Physics": 79,
+        "Mathematics": 76
+      }
+    },
+    {
+      "username": "priya",
+      "name": "Priya Nair"
+    },
+    {
+      "username": "lucas",
+      "name": "Lucas Silva"
+    }
+  ],
+  "attendance": {
+    "random_seed": 7,
+    "late_share": 0.1,
+    "random_target_range": [
+      70,
+      98
+    ],
+    "targets_for_demo_student": {
+      "Mathematics": 92,
+      "English": 78,
+      "Physics": 72,
+      "Chemistry": 88,
+      "Computer Science": 83,
+      "Biology": 79,
+      "Physical Education": 96
+    }
+  },
+  "sample_issues": [
+    {
+      "author": "student",
+      "category": "Correct an absence",
+      "days_ago": 6,
+      "details": "I was marked absent in Physics on that day but I was in the lab for the practical session. Please check the record."
+    },
+    {
+      "author": "student",
+      "category": "Explain a late arrival",
+      "days_ago": 3,
+      "details": "The college bus broke down near the bridge, so I reached the English class twenty minutes late."
+    },
+    {
+      "author": "mei",
+      "category": "Report a system issue",
+      "days_ago": 2,
+      "details": "My attendance percentage for Mathematics looks lower than my own count of the classes I attended."
+    },
+    {
+      "author": "iyer",
+      "category": "Correct an absence",
+      "days_ago": 1,
+      "details": "I marked Liam Patel absent for Physics by mistake. He was present. Could the admin correct this record?"
+    },
+    {
+      "author": "omar",
+      "category": "Something else",
+      "days_ago": 4,
+      "details": "Could the Biology practical timetable be shared earlier in the week, please?"
+    }
+  ]
+}

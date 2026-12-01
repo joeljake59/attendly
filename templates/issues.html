@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Issues{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+      <div>
+        <h1>Reported issues</h1>
+        <p>Messages from students and teachers. This page is read-only.</p>
+      </div>
+    </div>
+
+    <section>
+      <form method="get" class="toolbar">
+        <label for="q">Search</label>
+        <input type="search" id="q" name="q" value="{{ q }}" placeholder="name or words in the details">
+        <label for="category">Type</label>
+        <select id="category" name="category">
+          <option value="">All types</option>
+          {% for t in types %}<option value="{{ t.id }}"{% if chosen == t.id|stringformat:"d" %} selected{% endif %}>{{ t.name }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="quiet">Search</button>
+      </form>
+      <p id="count" class="muted">{{ rows|length }} issue{{ rows|length|pluralize }}</p>
+
+      {% if rows %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Sent</th><th>From</th><th>Type</th><th>Date concerned</th><th>Details</th></tr></thead>
+          <tbody>
+            {% for r in rows %}
+            <tr>
+              <td>{{ r.issue.created_at|date:"d M Y, H:i" }}</td>
+              <td>{{ r.issue.author.get_full_name|default:r.issue.author.username }} <span class="pill role">{% if r.from_teacher %}Teacher{% else %}Student{% endif %}</span></td>
+              <td>{{ r.issue.category.name }}</td>
+              <td>{{ r.issue.date_concerned|date:"d M Y" }}</td>
+              <td class="details">{{ r.issue.details|linebreaksbr }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p class="note">No issues match.</p>
+      {% endif %}
+    </section>
+{% endblock %}

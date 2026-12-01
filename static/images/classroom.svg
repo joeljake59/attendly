@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" role="img" aria-label="Attendance register with present, late and absent marks">
+  <rect width="400" height="280" rx="18" fill="#e0f1ed"/>
+  <rect x="62" y="34" width="276" height="224" rx="14" fill="#ffffff" stroke="#0d6b5c" stroke-width="3"/>
+  <rect x="62" y="34" width="276" height="44" rx="14" fill="#0d6b5c"/>
+  <rect x="62" y="64" width="276" height="14" fill="#0d6b5c"/>
+  <rect x="84" y="50" width="86" height="10" rx="5" fill="#ffffff" opacity="0.9"/>
+
+  <!-- rows: name bar + status pill -->
+  <rect x="84" y="102" width="96" height="9" rx="4.5" fill="#cfd9d5"/>
+  <rect x="246" y="94" width="72" height="24" rx="12" fill="#e1f4e9"/>
+  <circle cx="261" cy="106" r="4.5" fill="#1d7a4a"/><rect x="272" y="102" width="34" height="8" rx="4" fill="#1d7a4a" opacity="0.6"/>
+
+  <rect x="84" y="142" width="80" height="9" rx="4.5" fill="#cfd9d5"/>
+  <rect x="246" y="134" width="72" height="24" rx="12" fill="#e1f4e9"/>
+  <circle cx="261" cy="146" r="4.5" fill="#1d7a4a"/><rect x="272" y="142" width="34" height="8" rx="4" fill="#1d7a4a" opacity="0.6"/>
+
+  <rect x="84" y="182" width="104" height="9" rx="4.5" fill="#cfd9d5"/>
+  <rect x="246" y="174" width="72" height="24" rx="12" fill="#fcefcf"/>
+  <circle cx="261" cy="186" r="4.5" fill="#8a5a00"/><rect x="272" y="182" width="24" height="8" rx="4" fill="#8a5a00" opacity="0.6"/>
+
+  <rect x="84" y="222" width="88" height="9" rx="4.5" fill="#cfd9d5"/>
+  <rect x="246" y="214" width="72" height="24" rx="12" fill="#fbe4e1"/>
+  <circle cx="261" cy="226" r="4.5" fill="#b3372c"/><rect x="272" y="222" width="30" height="8" rx="4" fill="#b3372c" opacity="0.6"/>
+</svg>

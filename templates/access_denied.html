@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Access denied{% endblock %}
+
+{% block content %}
+    <section class="narrow">
+      <h1>Access denied</h1>
+      <p>Sorry, your role ({{ role_label|default:"visitor" }}) is not allowed to open that page.</p>
+      <a class="button" href="{% url 'home' %}">Back to home</a>
+    </section>
+{% endblock %}

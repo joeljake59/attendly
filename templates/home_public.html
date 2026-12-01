@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+    <div class="hero" id="welcome">
+      <div>
+        <h1>Every student counted.</h1>
+        <p class="lead">Attendly lets teachers mark attendance by subject and lets students see exactly where they stand, term by term.</p>
+        <a class="button" href="{% url 'signup' %}">Create an account</a>
+        <a class="button quiet" href="{% url 'login' %}">Log in</a>
+      </div>
+
+      <figure>
+        <img src="{% static 'images/classroom.svg' %}" alt="Attendance register with present, late and absent marks" width="400">
+        <figcaption>Good records help every student stay connected.</figcaption>
+      </figure>
+    </div>
+
+    <div class="grid-3">
+      <aside>
+        <h2>Students</h2>
+        <p>See your attendance for every subject and overall, with a warning before it gets risky.</p>
+      </aside>
+      <aside>
+        <h2>Teachers</h2>
+        <p>Mark attendance for your subjects and spot students who are close to the cutoff.</p>
+      </aside>
+      <aside>
+        <h2>Admins</h2>
+        <p>Keep the timetable up to date and read the issues that students and teachers report.</p>
+      </aside>
+    </div>
+{% endblock %}

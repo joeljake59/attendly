@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Report an Issue{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+      <div>
+        <h1>Report an issue</h1>
+        <p>Use this form to correct a record or explain an absence. The admin will read it.</p>
+      </div>
+    </div>
+
+    <div class="split">
+      <section id="form-section">
+        <form id="support-form" method="post" novalidate>
+          {% csrf_token %}
+          <fieldset>
+            <legend>Your request</legend>
+
+            {% for e in form.non_field_errors %}<p class="error" role="alert">{{ e }}</p>{% endfor %}
+
+            <label for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
+            {{ form.category }}
+            {% for e in form.category.errors %}<p class="error">{{ e }}</p>{% endfor %}
+            {% if not has_types %}<p class="error">No request types have been set up yet. Ask the admin.</p>{% endif %}
+
+            <label for="{{ form.date_concerned.id_for_label }}">{{ form.date_concerned.label }}</label>
+            {{ form.date_concerned }}
+            {% for e in form.date_concerned.errors %}<p class="error">{{ e }}</p>{% endfor %}
+
+            <label for="{{ form.details.id_for_label }}">Details</label>
+            {{ form.details }}
+            {% for e in form.details.errors %}<p class="error">{{ e }}</p>{% endfor %}
+
+            <p id="error" class="error" role="alert"></p>
+            <div class="form-actions"><button type="submit">Send request</button></div>
+          </fieldset>
+        </form>
+      </section>
+
+      <aside>
+        <h2>What happens next?</h2>
+        <ol>
+          <li>The admin reads your request.</li>
+          <li>They check the record with the teacher.</li>
+          <li>The record is updated if needed.</li>
+        </ol>
+
+        {% if my_issues %}
+        <h2>Your recent requests</h2>
+        <ul class="legend">
+          {% for i in my_issues %}
+          <li>{{ i.category.name }} <span class="muted">on {{ i.created_at|date:"d M Y" }}</span></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </aside>
+    </div>
+{% endblock %}
+
+{% block footer_link %}<a href="{% url 'home' %}">Back to home</a>{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/support.js' %}"></script>
+{% endblock %}

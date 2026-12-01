@@ -1,0 +1,9 @@
+<form method="get" class="toolbar term-picker">
+  <label for="term">Term</label>
+  <select id="term" name="term" onchange="this.form.submit()">
+    {% for t in terms %}
+    <option value="{{ t.index }}"{% if t.index == term.index %} selected{% endif %}>{{ t.label }}: {{ t.range }}{% if t.is_current %} (current){% endif %}</option>
+    {% endfor %}
+  </select>
+  <noscript><button type="submit" class="quiet sm">Show</button></noscript>
+</form>

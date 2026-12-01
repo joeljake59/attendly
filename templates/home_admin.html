@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+      <div>
+        <h1>Admin overview</h1>
+        <p>{{ term.label }}: {{ term.range }}</p>
+      </div>
+      <div class="head-actions">
+        <a class="button quiet" href="{% url 'timetable' %}">Timetable</a>
+        <a class="button" href="{% url 'issues' %}">Read issues</a>
+      </div>
+    </div>
+
+    <ul class="stats four">
+      <li class="stat"><strong>{{ student_count }}</strong><span>Students</span></li>
+      <li class="stat"><strong>{{ teacher_count }}</strong><span>Teachers</span></li>
+      <li class="stat"><strong>{{ subject_count }}</strong><span>Subjects</span></li>
+      <li class="stat"><strong>{{ issue_count }}</strong><span>Issue{{ issue_count|pluralize }} reported</span></li>
+    </ul>
+
+    <section id="subjects">
+      <div class="card-head"><h2>Subjects and teachers</h2></div>
+      {% if subjects %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Subject</th><th>Teacher</th></tr></thead>
+          <tbody>
+            {% for s in subjects %}
+            <tr><td>{{ s.name }}</td><td>{% if s.teacher %}{{ s.teacher.name }}{% else %}<span class="muted">Not assigned</span>{% endif %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p>No subjects yet. Upload a timetable to create them.</p>
+      {% endif %}
+    </section>
+
+    <section id="at-risk">
+      <div class="card-head"><h2>Students at or below {{ policy.warning }}% overall</h2></div>
+      {% if at_risk %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Student</th><th>Overall</th><th>Status</th><th>Subjects flagged</th></tr></thead>
+          <tbody>
+            {% for o in at_risk %}
+            <tr>
+              <td>{{ o.student.get_full_name|default:o.student.username }}</td>
+              <td>{{ o.pct|floatformat:1 }}%</td>
+              <td><span class="pill {{ o.level }}">{{ o.label }}</span></td>
+              <td>{{ o.flagged }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p class="note">Nobody is at or below {{ policy.warning }}% in this term.</p>
+      {% endif %}
+    </section>
+{% endblock %}

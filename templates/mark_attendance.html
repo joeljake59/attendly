@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Mark attendance{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+      <div>
+        <h1>Mark attendance</h1>
+        <p>{{ subject.name }} on {{ day|date:"l, d M Y" }}{% if already_marked %}: already marked, saving will update it{% endif %}</p>
+      </div>
+      <a class="button quiet" href="{% url 'attendance' %}">Back to attendance</a>
+    </div>
+
+    <section>
+      <form method="get" class="toolbar">
+        <label for="date">Date</label>
+        <input type="date" id="date" name="date" value="{{ day|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}">
+        <button type="submit" class="quiet">Load date</button>
+      </form>
+
+      {% if rows %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Student</th><th>Status on this day</th><th>{{ term.label }} so far</th></tr></thead>
+            <tbody>
+              {% for r in rows %}
+              <tr>
+                <td>{{ r.student.get_full_name|default:r.student.username }}</td>
+                <td>
+                  <div class="seg">
+                    {% for st in statuses %}
+                    <label class="seg-opt {{ st|lower }}">
+                      <input type="radio" name="status_{{ r.student.id }}" value="{{ st }}"{% if r.current == st %} checked{% endif %}>
+                      <span>{{ st }}</span>
+                    </label>
+                    {% endfor %}
+                  </div>
+                </td>
+                <td>{% if r.term.total %}{{ r.term.pct|floatformat:1 }}% <span class="pill {{ r.term.level }}">{{ r.term.label }}</span>{% else %}-{% endif %}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="form-actions">
+          <button type="submit">Save attendance</button>
+          <button type="button" id="all-present" class="quiet">Mark everyone present</button>
+        </div>
+      </form>
+
+      {% if already_marked %}
+      <form method="post" action="{% url 'clear_attendance' subject.id %}" class="form-actions"
+            onsubmit="return confirm('Delete all attendance records for this day?');">
+        {% csrf_token %}
+        <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+        <button type="submit" class="danger">Delete this day's records</button>
+      </form>
+      {% endif %}
+      {% else %}
+        <p>There are no students yet.</p>
+      {% endif %}
+    </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/mark.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+      <div>
+        <h1>Hello, {{ user.first_name|default:user.username }}</h1>
+        <p>{{ term.label }}: {{ term.range }}</p>
+      </div>
+      <a class="button" href="{% url 'attendance' %}">View my attendance</a>
+    </div>
+
+    {% include "partials/alert.html" with s=overall %}
+
+    <article id="overview">
+      <div class="card-head"><h2>Your overall attendance</h2></div>
+      {% include "partials/gauge.html" with s=overall %}
+    </article>
+
+    {% if flagged %}
+    <article id="watch-list">
+      <div class="card-head"><h2>Subjects to watch</h2></div>
+      <ul class="legend">
+        {% for r in flagged %}
+        <li><span class="pill {{ r.level }}">{{ r.pct|floatformat:1 }}%</span><strong>{{ r.subject.name }}</strong> <span class="muted">attend the next {{ r.must_attend }} to get above {{ policy.warning }}%</span></li>
+        {% endfor %}
+      </ul>
+    </article>
+    {% endif %}
+
+    {% include "partials/today.html" %}
+{% endblock %}

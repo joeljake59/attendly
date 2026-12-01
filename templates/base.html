@@ -1,0 +1,80 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendly | {% block title %}{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d6b5c'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <!-- Hanken Grotesk from Google Fonts; if offline the page falls back to the system font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+</head>
+<body class="{{ theme }}">
+
+  <header class="site-header">
+    {% with page=request.resolver_match.url_name %}
+    <div class="bar">
+      <a class="brand" href="{% url 'home' %}">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </span>
+        Attendly
+      </a>
+
+      <!-- Each role only sees its own pages -->
+      <nav class="nav" aria-label="Main">
+        <a {% if page == 'home' %}class="active" aria-current="page"{% endif %} href="{% url 'home' %}">Home</a>
+        {% if is_student or is_teacher %}
+          <a {% if page == 'attendance' or page == 'mark_attendance' %}class="active" aria-current="page"{% endif %} href="{% url 'attendance' %}">Attendance</a>
+          <a {% if page == 'report_issue' %}class="active" aria-current="page"{% endif %} href="{% url 'report_issue' %}">Report an issue</a>
+        {% endif %}
+        {% if is_admin %}
+          <a {% if page == 'timetable' or page == 'add_class' or page == 'edit_class' %}class="active" aria-current="page"{% endif %} href="{% url 'timetable' %}">Timetable</a>
+          <a {% if page == 'issues' %}class="active" aria-current="page"{% endif %} href="{% url 'issues' %}">Issues</a>
+        {% endif %}
+      </nav>
+
+      <div class="account">
+        <a href="{% url 'toggle_theme' %}">{% if theme == 'dark' %}Light{% else %}Dark{% endif %} mode</a>
+
+        {% if user.is_authenticated %}
+          <span class="user-chip">
+            <span class="avatar" aria-hidden="true">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+            <span class="uname">{{ user.get_full_name|default:user.username }}</span>
+            <small>{{ role_label }}</small>
+          </span>
+          <form method="post" action="{% url 'logout' %}" class="inline-form">
+            {% csrf_token %}
+            <button type="submit" class="quiet sm">Log out</button>
+          </form>
+        {% else %}
+          <a href="{% url 'login' %}">Log in</a>
+          <a class="button sm" href="{% url 'signup' %}">Sign up</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endwith %}
+  </header>
+
+  <main>
+    {% if messages %}
+    <div class="messages" role="status">
+      {% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <p>&copy; 2026 Attendly</p>
+      <p>{% block footer_link %}{% endblock %}</p>
+    </div>
+  </footer>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

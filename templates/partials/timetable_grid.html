@@ -1,0 +1,52 @@
+{# Needs: has_entries, days, rows, subjects (from build_timetable) #}
+{% if has_entries %}
+<section class="timetable-card">
+  <div class="table-wrap">
+    <table class="timetable">
+      <caption>Weekly timetable. Today's column is highlighted.</caption>
+      <thead>
+        <tr>
+          <th scope="col">Time</th>
+          {% for d in days %}<th scope="col"{% if d.is_today %} class="today"{% endif %}>{{ d.name }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="timeslot">{{ row.start|time:"H:i" }} to {{ row.end|time:"H:i" }}</td>
+          {% for cell in row.cells %}
+          <td{% if cell.is_today %} class="today"{% endif %}>
+            {% for e in cell.entries %}
+            <div class="class-block subj-{{ e.color }}{% if e.is_now %} now{% endif %}">
+              <strong>{{ e.subject.name }}</strong>
+              {% if e.room or e.subject.teacher %}<span>{{ e.room }}{% if e.room and e.subject.teacher %}, {% endif %}{{ e.subject.teacher.name }}</span>{% endif %}
+              {% if e.is_now %}<span class="now-tag">In progress</span>{% endif %}
+            </div>
+            {% endfor %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<aside>
+  <h2>Subjects</h2>
+  <ul class="subject-list">
+    {% for s in subjects %}
+    <li>
+      <span class="swatch subj-{{ s.color }}" aria-hidden="true"></span>
+      <strong>{{ s.name }}</strong>
+      <span class="muted">{{ s.periods }} period{{ s.periods|pluralize }} a week</span>
+    </li>
+    {% endfor %}
+  </ul>
+</aside>
+{% else %}
+<section>
+  <h2>No timetable yet</h2>
+  <p>A timetable has not been uploaded yet. Check back soon.</p>
+</section>
+{% endif %}

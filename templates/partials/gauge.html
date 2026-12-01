@@ -1,0 +1,15 @@
+{# Needs: s (a summary), policy #}
+<div class="score">
+  <strong>{% if s.total %}{{ s.pct|floatformat:1 }}%{% else %}-{% endif %}</strong>
+  <span class="pill {{ s.level }}">{{ s.label }}</span>
+  <span class="muted">{% if s.total %}Attended {{ s.attended }} of {{ s.total }} classes{% else %}No classes marked in this term yet{% endif %}</span>
+</div>
+<div class="gauge {{ s.level }}" role="img" aria-label="Attendance {{ s.pct|default_if_none:0 }} percent">
+  <div class="gauge-fill" style="width: {{ s.bar }}%"></div>
+  <span class="tick" style="left: {{ policy.critical }}%"></span>
+  <span class="tick" style="left: {{ policy.warning }}%"></span>
+</div>
+<div class="gauge-legend">
+  <span><i class="dot late"></i>Warning at {{ policy.warning }}% or below</span>
+  <span><i class="dot absent"></i>Critical at {{ policy.critical }}% or below</span>
+</div>

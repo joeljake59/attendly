@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+      <div>
+        <h1>Hello, {{ teacher.name }}</h1>
+        <p>{{ term.label }}: {{ term.range }}</p>
+      </div>
+      <a class="button" href="{% url 'attendance' %}">Open attendance</a>
+    </div>
+
+    <ul class="stats four">
+      <li class="stat"><strong>{{ subject_count }}</strong><span>Subject{{ subject_count|pluralize }} you teach</span></li>
+      <li class="stat"><strong>{{ class_count }}</strong><span>Class{{ class_count|pluralize:"es" }} a week</span></li>
+      <li class="stat"><strong>{{ student_count }}</strong><span>Students</span></li>
+      <li class="stat {% if attention_count %}warning{% endif %}"><strong>{{ attention_count }}</strong><span>Near or below {{ policy.critical }}%</span></li>
+    </ul>
+
+    {% include "partials/today.html" %}
+
+    {% if not todays_classes and next_class %}
+    <p class="note">Your next class is <strong>{{ next_class.entry.subject.name }}</strong>
+      {% if next_class.when == "Today" or next_class.when == "Tomorrow" %}{{ next_class.when|lower }}{% else %}on {{ next_class.when }}{% endif %}
+      at {{ next_class.entry.start_time|time:"H:i" }}{% if next_class.entry.room %} in {{ next_class.entry.room }}{% endif %}.</p>
+    {% endif %}
+
+    <div class="page-head section-head"><div><h2>Your timetable</h2><p>Only the classes of the subjects you teach.</p></div></div>
+    {% include "partials/timetable_grid.html" %}
+
+    {% include "partials/timetable_upload.html" %}
+    <p class="hint">The school timetable has {{ total_classes }} class{{ total_classes|pluralize:"es" }} in total. Uploading a CSV replaces all of them.</p>
+{% endblock %}

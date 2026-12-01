@@ -1,0 +1,20 @@
+<article id="todays-classes">
+  <div class="card-head">
+    <h2>Today's classes</h2>
+  </div>
+  {% if todays_classes %}
+  <ul class="class-list">
+    {% for e in todays_classes %}
+    <li class="class-block subj-{{ e.color }}{% if e.is_now %} now{% endif %}">
+      <span class="when">{{ e.start_time|time:"H:i" }} to {{ e.end_time|time:"H:i" }}</span>
+      <strong>{{ e.subject.name }}</strong>
+      {% if e.subject.teacher %}<span>{{ e.subject.teacher.name }}</span>{% endif %}
+      {% if e.room %}<span class="where">{{ e.room }}</span>{% endif %}
+      {% if e.is_now %}<span class="now-tag">In progress</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    <p class="note">No classes scheduled today.</p>
+  {% endif %}
+</article>

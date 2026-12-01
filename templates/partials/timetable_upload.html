@@ -1,0 +1,20 @@
+<section id="upload">
+  <h2>Upload a timetable</h2>
+  <p class="muted">Upload a CSV with one row per class. A new upload replaces the current timetable.</p>
+
+  <!-- enctype="multipart/form-data" is REQUIRED, otherwise the file is not sent -->
+  <form method="post" action="{% url 'upload_timetable' %}" enctype="multipart/form-data">
+    {% csrf_token %}
+    <fieldset>
+      <legend>Timetable CSV</legend>
+      <label for="timetable-file">CSV file</label>
+      <input id="timetable-file" type="file" name="file" accept=".csv,text/csv" required>
+      <p class="hint">
+        Columns: <code>day</code>, <code>start</code>, <code>end</code>, <code>subject</code>,
+        and optionally <code>room</code> and <code>teacher</code>. Times look like 09:00.
+        Teacher names must match the staff list. <a href="{% url 'sample_timetable' %}">Download a sample file</a>
+      </p>
+      <div class="form-actions"><button type="submit">Upload timetable</button></div>
+    </fieldset>
+  </form>
+</section>

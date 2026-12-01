@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+      <div>
+        <h1>My attendance</h1>
+        <p>Only your own records are shown here.</p>
+      </div>
+      {% include "partials/term_picker.html" %}
+    </div>
+
+    {% include "partials/alert.html" with s=overall %}
+
+    <article id="overall">
+      <div class="card-head"><h2>Overall</h2><p class="muted">{{ term.label }}: {{ term.range }}</p></div>
+      {% include "partials/gauge.html" with s=overall %}
+    </article>
+
+    <section id="trend">
+      <div class="card-head"><h2>Trend</h2><p class="muted">Week by week, {{ term.label }}</p></div>
+      {% include "partials/trend_chart.html" %}
+    </section>
+
+    <section id="by-subject">
+      <div class="card-head"><h2>By subject</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Subject</th><th>Teacher</th><th>Classes</th><th>Present</th><th>Late</th><th>Absent</th>
+              <th>Attendance</th><th>Status</th><th>What to do</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in rows %}
+            <tr>
+              <td>{{ r.subject.name }}</td>
+              <td>{% if r.subject.teacher %}{{ r.subject.teacher.name }}{% else %}-{% endif %}</td>
+              <td>{{ r.total }}</td>
+              <td>{{ r.present }}</td>
+              <td>{{ r.late }}</td>
+              <td>{{ r.absent }}</td>
+              <td>
+                {% if r.total %}
+                  {{ r.pct|floatformat:1 }}%
+                  <div class="mini-bar {{ r.level }}"><span style="width: {{ r.bar }}%"></span></div>
+                {% else %}-{% endif %}
+              </td>
+              <td><span class="pill {{ r.level }}">{{ r.label }}</span></td>
+              <td>
+                {% if not r.total %}<span class="muted">-</span>
+                {% elif r.level == "good" %}{% if r.can_miss %}Can miss {{ r.can_miss }} more{% else %}Keep attending{% endif %}
+                {% else %}Attend next {{ r.must_attend }}{% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="9">No subjects have been set up yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">Late counts as attended. "Can miss" and "Attend next" are measured against the {{ policy.warning }}% line.</p>
+    </section>
+
+    <div class="page-head section-head"><div><h2>Timetable</h2></div></div>
+    {% include "partials/timetable_grid.html" %}
+{% endblock %}

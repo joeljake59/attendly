@@ -1,0 +1,45 @@
+{# Needs: chart (from build_chart) and policy #}
+{% if chart %}
+<p class="trend-summary">
+  Your running attendance is <strong>{{ chart.last|floatformat:1 }}%</strong>.
+  {% if chart.weeks > 1 %}
+    Since the first week it is
+    {% if chart.change > 0 %}<strong>up {{ chart.change_abs|floatformat:1 }} points</strong>{% elif chart.change < 0 %}<strong>down {{ chart.change_abs|floatformat:1 }} points</strong>{% else %}<strong>unchanged</strong>{% endif %}.
+  {% endif %}
+</p>
+
+<div class="trend-wrap">
+  <svg class="trend" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img"
+       aria-label="Weekly attendance trend: {{ chart.first|floatformat:1 }}% in the first week, {{ chart.last|floatformat:1 }}% now">
+    {% for g in chart.grid %}
+    <line class="grid" x1="{{ chart.left }}" x2="{{ chart.right_x }}" y1="{{ g.y }}" y2="{{ g.y }}"/>
+    <text class="axis" x="{{ chart.label_x }}" y="{{ g.y }}" dy="0.35em" text-anchor="end">{{ g.label }}</text>
+    {% endfor %}
+
+    <line class="limit warning" x1="{{ chart.left }}" x2="{{ chart.right_x }}" y1="{{ chart.warn_y }}" y2="{{ chart.warn_y }}"/>
+    <line class="limit critical" x1="{{ chart.left }}" x2="{{ chart.right_x }}" y1="{{ chart.crit_y }}" y2="{{ chart.crit_y }}"/>
+
+    {% for l in chart.xlabels %}
+    <text class="axis" x="{{ l.x }}" y="{{ chart.base_y }}" dy="22" text-anchor="middle">{{ l.label }}</text>
+    {% endfor %}
+
+    <polyline class="line-week" points="{{ chart.week_points }}"/>
+    <polyline class="line-run" points="{{ chart.run_points }}"/>
+
+    {% for p in chart.points %}
+      {% if p.week_y %}<circle class="dot-week" cx="{{ p.x }}" cy="{{ p.week_y }}" r="4"><title>{{ p.tip }}</title></circle>{% endif %}
+      {% if p.run_y %}<circle class="dot-run" cx="{{ p.x }}" cy="{{ p.run_y }}" r="5"><title>{{ p.tip }}</title></circle>{% endif %}
+    {% endfor %}
+  </svg>
+</div>
+
+<div class="gauge-legend">
+  <span><i class="dot accent"></i>Running total since the term started</span>
+  <span><i class="dot grey"></i>That week only</span>
+  <span><i class="dot late"></i>Warning at {{ policy.warning }}%</span>
+  <span><i class="dot absent"></i>Critical at {{ policy.critical }}%</span>
+</div>
+<p class="hint">Weeks start on Monday. Hover over a point to see its week.</p>
+{% else %}
+<p class="note">There is not enough attendance recorded yet to draw a trend.</p>
+{% endif %}

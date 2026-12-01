@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Attendance{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+      <div>
+        <h1>Attendance</h1>
+        <p>{{ teacher.name }}: {{ term.label }}, {{ term.range }}</p>
+      </div>
+      {% include "partials/term_picker.html" %}
+    </div>
+
+    <section id="my-subjects">
+      <div class="card-head"><h2>Your subjects</h2><p class="muted">{{ student_count }} student{{ student_count|pluralize }}</p></div>
+      {% if subject_rows %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Subject</th><th>Last class</th><th>Attended that class</th><th>Term average</th><th>Need attention</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for r in subject_rows %}
+            <tr>
+              <td>{{ r.subject.name }}</td>
+              <td>{% if r.last_date %}{{ r.last_date|date:"d M Y" }}{% else %}Not marked yet{% endif %}</td>
+              <td>{% if r.last_total %}{{ r.last_attended }} of {{ r.last_total }} students{% else %}-{% endif %}</td>
+              <td>
+                {% if r.total %}{{ r.pct|floatformat:1 }}% <span class="pill {{ r.level }}">{{ r.label }}</span>{% else %}-{% endif %}
+              </td>
+              <td>{{ r.flagged }}</td>
+              <td class="actions"><a class="button sm" href="{% url 'mark_attendance' r.subject.id %}">Mark attendance</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p>You have no subjects yet. Subjects appear here when they are linked to you in a timetable.</p>
+      {% endif %}
+    </section>
+
+    <section id="near-cutoff">
+      <div class="card-head"><h2>Students nearing the {{ policy.critical }}% cutoff</h2><p class="muted">{{ policy.warning }}% or below in one of your subjects</p></div>
+      {% if attention %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Student</th><th>Subject</th><th>Attendance</th><th>Status</th><th>Classes attended</th></tr></thead>
+          <tbody>
+            {% for r in attention %}
+            <tr>
+              <td>{{ r.student.get_full_name|default:r.student.username }}</td>
+              <td>{{ r.subject.name }}</td>
+              <td>{{ r.pct|floatformat:1 }}%</td>
+              <td>
+                <span class="pill {{ r.level }}">{% if r.level == "critical" %}At or below {{ policy.critical }}%{% else %}Nearing {{ policy.critical }}%{% endif %}</span>
+              </td>
+              <td>{{ r.attended }} of {{ r.total }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p class="note">Nobody is close to the cutoff in this term.</p>
+      {% endif %}
+    </section>
+
+    <section id="lookup">
+      <div class="card-head"><h2>Find a student</h2><p class="muted">Search by name and filter by status</p></div>
+      <form method="get" class="toolbar" id="search-form" data-url="{% url 'find_students' %}">
+        <input type="hidden" name="term" value="{{ term.index }}">
+        <label for="q">Name</label>
+        <input type="search" id="q" name="q" value="{{ q }}" placeholder="e.g. Mei">
+        <label for="level">Status</label>
+        <select id="level" name="level">
+          <option value="">All</option>
+          <option value="good"{% if level == "good" %} selected{% endif %}>Good</option>
+          <option value="warning"{% if level == "warning" %} selected{% endif %}>Warning</option>
+          <option value="critical"{% if level == "critical" %} selected{% endif %}>Critical</option>
+          <option value="none"{% if level == "none" %} selected{% endif %}>No classes yet</option>
+        </select>
+        <button type="submit" class="quiet">Search</button>
+      </form>
+      <p id="count" class="muted" aria-live="polite">{{ found|length }} result{{ found|length|pluralize }}</p>
+      <div id="results">
+      {% if found %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Student</th><th>Subject</th><th>Present</th><th>Late</th><th>Absent</th><th>Attendance</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for r in found %}
+            <tr>
+              <td>{{ r.student.get_full_name|default:r.student.username }}</td>
+              <td>{{ r.subject.name }}</td>
+              <td>{{ r.present }}</td>
+              <td>{{ r.late }}</td>
+              <td>{{ r.absent }}</td>
+              <td>{% if r.total %}{{ r.pct|floatformat:1 }}%{% else %}-{% endif %}</td>
+              <td><span class="pill {{ r.level }}">{{ r.label }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p class="note">No student matches that search.</p>
+      {% endif %}
+      </div>
+    </section>
+
+    <section id="term-system">
+      <div class="card-head"><h2>Term system</h2><p class="muted">Now: {{ school.term_name }}, {{ school.term_months }} months</p></div>
+      <form method="post" action="{% url 'update_term' %}">
+        {% csrf_token %}
+        <div class="form-row">
+          <div>
+            <label for="{{ term_form.term_system.id_for_label }}">Calendar</label>
+            {{ term_form.term_system }}
+          </div>
+          <div>
+            <label for="{{ term_form.term_start_date.id_for_label }}">First term starts</label>
+            {{ term_form.term_start_date }}
+          </div>
+          <button type="submit">Save</button>
+        </div>
+      </form>
+      <p class="hint">Attendance percentages are worked out one term at a time. The length of each term comes from the chosen system.</p>
+    </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/find_student.js' %}"></script>
+{% endblock %}
