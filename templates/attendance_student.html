@@ -34,7 +34,7 @@
             </tr>
           </thead>
           <tbody>
-            {% for r in rows %}
+            {% for r in subject_rows %}
             <tr>
               <td>{{ r.subject.name }}</td>
               <td>{% if r.subject.teacher %}{{ r.subject.teacher.name }}{% else %}-{% endif %}</td>

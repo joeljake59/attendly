@@ -132,7 +132,7 @@ def _student_attendance(request):
                          min(term["end"], date.today()), school.policy)
     context = {
         "term": term, "terms": terms, "policy": school.policy,
-        "rows": rows, "overall": overall, "flagged": flagged(rows),
+        "subject_rows": rows, "overall": overall, "flagged": flagged(rows),
         "chart": build_chart(weeks, school.policy),
         **build_timetable(load_entries()),
     }
