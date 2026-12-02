@@ -27,7 +27,7 @@ change `core/models.py`. Starting over with a new database? Delete `db.sqlite3` 
 |---------|-----------|--------------|--------------|
 | Student | `student` | `student123` | own attendance (warning / critical examples), timetable |
 | Teacher | `iyer`    | `iyer123`    | Mr Iyer's subject (Physics), marking, students near the cutoff |
-| Admin   | `admin`   | `admin123`   | overview, timetable add / edit / delete, issues |
+| Admin   | `admin`   | `admin123`   | overview, timetable add / edit / delete, attendance corrections, issues (reply and resolve) |
 
 Any student can also sign up from the Sign up page. A teacher can only sign up by picking
 their name from the staff list (the `Teacher` table), so only people on the list can become teachers.
@@ -37,7 +37,7 @@ their name from the staff list (the `Teacher` table), so only people on the list
 |---------|-------|
 | Student | Home (overview), Attendance (own attendance per subject + overall + weekly trend chart + timetable), Report an issue |
 | Teacher | Home (overview + upload timetable), Attendance (students attended, students near the cutoff, mark attendance, term system, live "Find a student" search), Report an issue |
-| Admin   | Home (overview), Timetable (upload / add / edit / delete), Issues (read only) |
+| Admin   | Home (overview), Timetable (upload / add / edit / delete), Attendance (search, correct, add, delete any record; every change is logged with a reason), Issues (open, reply, mark Resolved, linked corrections) |
 
 ## Attendance rules
 - Attendance is worked out per term. The teacher picks the term system on the Attendance page:
@@ -69,3 +69,11 @@ their name from the staff list (the `Teacher` table), so only people on the list
 - Search / filter: teacher "Find a student", admin Issues search, admin Timetable filter.
 - Asynchronous feature: the teacher "Find a student" box updates the table while typing, using `fetch()` to call `/attendance/find/` (JSON) without reloading the page (`static/js/find_student.js`, view `find_students`).
 - Insert / update / delete: add, edit, delete class; mark and delete attendance; sign up; report an issue; term settings.
+
+## Admin tools (attendance corrections and complaints)
+- `Attendance` (admin menu): search every record by student, subject, status and date range; **Correct** a status, **Add a record** that was never marked, or **Delete** a wrong one. A reason (5+ characters) is required, and each change is saved in `core_attendancecorrection` (old status, new status, reason, who, when).
+- `Issues`: open an issue, jump to the student's records for the date concerned, fix them, write a reply and mark the issue **Resolved**. The sender sees the status and the reply on their Report an issue page. Corrections made from an issue are linked to it.
+- Database changes: `core_issue` gained `status`, `admin_response`, `resolved_by_id`, `resolved_at`; new table `core_attendancecorrection`. After copying these files into an existing project run:
+
+      python manage.py makemigrations core
+      python manage.py migrate

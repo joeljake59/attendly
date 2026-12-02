@@ -10,7 +10,8 @@
       </div>
       <div class="head-actions">
         <a class="button quiet" href="{% url 'timetable' %}">Timetable</a>
-        <a class="button" href="{% url 'issues' %}">Read issues</a>
+        <a class="button quiet" href="{% url 'manage_attendance' %}">Attendance records</a>
+        <a class="button" href="{% url 'issues' %}">Review issues</a>
       </div>
     </div>
 
@@ -18,7 +19,7 @@
       <li class="stat"><strong>{{ student_count }}</strong><span>Students</span></li>
       <li class="stat"><strong>{{ teacher_count }}</strong><span>Teachers</span></li>
       <li class="stat"><strong>{{ subject_count }}</strong><span>Subjects</span></li>
-      <li class="stat"><strong>{{ issue_count }}</strong><span>Issue{{ issue_count|pluralize }} reported</span></li>
+      <li class="stat"><strong>{{ issue_count }}</strong><span>Issue{{ issue_count|pluralize }} reported, {{ open_issue_count }} open</span></li>
     </ul>
 
     <section id="subjects">

@@ -16,6 +16,11 @@ urlpatterns = [
 
     # Admin
     path("issues/", views.issues, name="issues"),
+    path("issues/<int:issue_id>/", views.issue_detail, name="issue_detail"),                          # read, reply, resolve
+    path("manage/attendance/", views.manage_attendance, name="manage_attendance"),                    # search any record
+    path("manage/attendance/add/", views.add_attendance, name="add_attendance"),                      # add a missing record
+    path("manage/attendance/<int:record_id>/edit/", views.edit_attendance, name="edit_attendance"),   # correct a record
+    path("manage/attendance/<int:record_id>/delete/", views.delete_attendance, name="delete_attendance"),
     path("timetable/", views.timetable, name="timetable"),
     path("timetable/add/", views.add_class, name="add_class"),                              # Create
     path("timetable/<int:entry_id>/edit/", views.edit_class, name="edit_class"),            # Update

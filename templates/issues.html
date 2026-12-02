@@ -6,7 +6,7 @@
     <div class="page-head">
       <div>
         <h1>Reported issues</h1>
-        <p>Messages from students and teachers. This page is read-only.</p>
+        <p>Messages from students and teachers. Open one to correct the attendance, reply and mark it Resolved. {{ open_count }} open.</p>
       </div>
     </div>
 
@@ -19,6 +19,12 @@
           <option value="">All types</option>
           {% for t in types %}<option value="{{ t.id }}"{% if chosen == t.id|stringformat:"d" %} selected{% endif %}>{{ t.name }}</option>{% endfor %}
         </select>
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          <option value="">Any</option>
+          <option value="Open"{% if status == "Open" %} selected{% endif %}>Open</option>
+          <option value="Resolved"{% if status == "Resolved" %} selected{% endif %}>Resolved</option>
+        </select>
         <button type="submit" class="quiet">Search</button>
       </form>
       <p id="count" class="muted">{{ rows|length }} issue{{ rows|length|pluralize }}</p>
@@ -26,7 +32,7 @@
       {% if rows %}
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Sent</th><th>From</th><th>Type</th><th>Date concerned</th><th>Details</th></tr></thead>
+          <thead><tr><th>Sent</th><th>From</th><th>Type</th><th>Date concerned</th><th>Details</th><th>Status</th><th></th></tr></thead>
           <tbody>
             {% for r in rows %}
             <tr>
@@ -35,6 +41,8 @@
               <td>{{ r.issue.category.name }}</td>
               <td>{{ r.issue.date_concerned|date:"d M Y" }}</td>
               <td class="details">{{ r.issue.details|linebreaksbr }}</td>
+              <td><span class="pill {% if r.issue.status == 'Resolved' %}good{% else %}warning{% endif %}">{{ r.issue.status }}</span></td>
+              <td class="actions"><a class="button sm{% if r.issue.status == 'Resolved' %} quiet{% endif %}" href="{% url 'issue_detail' r.issue.id %}">{% if r.issue.status == 'Resolved' %}View{% else %}Review{% endif %}</a></td>
             </tr>
             {% endfor %}
           </tbody>

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Issue #{{ issue.id }}{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+      <div>
+        <h1>Issue #{{ issue.id }} <span class="pill {% if issue.status == 'Resolved' %}good{% else %}warning{% endif %}">{{ issue.status }}</span></h1>
+        <p>Read the complaint, correct the attendance if needed, then reply to the sender.</p>
+      </div>
+      <div class="head-actions"><a class="button quiet" href="{% url 'issues' %}">All issues</a></div>
+    </div>
+
+    <div class="split">
+      <section>
+        <div class="card-head"><h2>The complaint</h2></div>
+        <div class="table-wrap">
+          <table>
+            <tbody>
+              <tr><th>From</th><td>{{ issue.author.get_full_name|default:issue.author.username }} <span class="pill role">{% if from_teacher %}Teacher{% else %}Student{% endif %}</span></td></tr>
+              <tr><th>Type</th><td>{{ issue.category.name }}</td></tr>
+              <tr><th>Date concerned</th><td>{{ issue.date_concerned|date:"d M Y" }}</td></tr>
+              <tr><th>Sent</th><td>{{ issue.created_at|date:"d M Y, H:i" }}</td></tr>
+              <tr><th>Details</th><td class="details">{{ issue.details|linebreaksbr }}</td></tr>
+              {% if issue.status == "Resolved" %}
+              <tr><th>Resolved</th><td>{{ issue.resolved_at|date:"d M Y, H:i" }}{% if issue.resolved_by %} by {{ issue.resolved_by.get_full_name|default:issue.resolved_by.username }}{% endif %}</td></tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+
+        {% if not from_teacher %}
+        <div class="card-head"><h2>Fix the attendance</h2></div>
+        <p>
+          <a class="button" href="{% url 'manage_attendance' %}?student={{ issue.author_id }}&date_from={{ day }}&date_to={{ day }}&issue={{ issue.id }}">Open this student's records for {{ issue.date_concerned|date:"d M" }}</a>
+          <a class="button quiet" href="{% url 'add_attendance' %}?student={{ issue.author_id }}&date={{ day }}&issue={{ issue.id }}">Add a missing record</a>
+          <a class="button quiet" href="{% url 'manage_attendance' %}?student={{ issue.author_id }}&issue={{ issue.id }}">All records of this student</a>
+        </p>
+        {% else %}
+        <p class="note">This issue is from a teacher. To change attendance, search the student's records.
+          <a href="{% url 'manage_attendance' %}?issue={{ issue.id }}">Open attendance records</a></p>
+        {% endif %}
+
+        {% if corrections %}
+        <div class="card-head"><h2>Corrections made for this issue</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Class date</th><th>Subject</th><th>From</th><th>To</th><th>Reason</th><th>By</th></tr></thead>
+            <tbody>
+              {% for c in corrections %}
+              <tr>
+                <td>{{ c.date|date:"d M Y" }}</td>
+                <td>{{ c.subject.name }}</td>
+                <td>{{ c.old_status|default:"(none)" }}</td>
+                <td>{{ c.new_status|default:"(deleted)" }}</td>
+                <td class="details">{{ c.reason|linebreaksbr }}</td>
+                <td>{{ c.changed_by.get_full_name|default:c.changed_by.username|default:"-" }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+      </section>
+
+      <aside>
+        <form method="post">
+          {% csrf_token %}
+          <fieldset>
+            <legend>Reply to the sender</legend>
+            <label for="{{ form.admin_response.id_for_label }}">{{ form.admin_response.label }}</label>
+            {{ form.admin_response }}
+            {% for e in form.admin_response.errors %}<p class="error">{{ e }}</p>{% endfor %}
+            <div class="form-actions"><button type="submit">Save reply and mark Resolved</button></div>
+          </fieldset>
+        </form>
+        {% if issue.status == "Resolved" %}
+        <form method="post">
+          {% csrf_token %}
+          <button type="submit" name="reopen" value="1" class="quiet">Reopen this issue</button>
+        </form>
+        {% endif %}
+      </aside>
+    </div>
+{% endblock %}

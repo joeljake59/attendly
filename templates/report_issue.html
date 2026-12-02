@@ -51,7 +51,10 @@
         <h2>Your recent requests</h2>
         <ul class="legend">
           {% for i in my_issues %}
-          <li>{{ i.category.name }} <span class="muted">on {{ i.created_at|date:"d M Y" }}</span></li>
+          <li>{{ i.category.name }} <span class="muted">on {{ i.created_at|date:"d M Y" }}</span>
+            <span class="pill {% if i.status == 'Resolved' %}good{% else %}warning{% endif %}">{{ i.status }}</span>
+            {% if i.admin_response %}<br><span class="muted">Admin reply: {{ i.admin_response }}</span>{% endif %}
+          </li>
           {% endfor %}
         </ul>
         {% endif %}

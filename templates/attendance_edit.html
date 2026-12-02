@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Correct attendance{% endblock %}
+
+{% block content %}
+    <section class="narrow">
+      <h1>Correct attendance</h1>
+      {% if issue %}<p class="note">This correction will be linked to issue #{{ issue.id }}.</p>{% endif %}
+
+      <div class="table-wrap">
+        <table>
+          <tbody>
+            <tr><th>Student</th><td>{{ record.student.get_full_name|default:record.student.username }}</td></tr>
+            <tr><th>Subject</th><td>{{ record.subject.name }}</td></tr>
+            <tr><th>Date of the class</th><td>{{ record.date|date:"d M Y" }}</td></tr>
+            <tr><th>Current status</th><td><span class="pill {{ record.status|lower }}">{{ record.status }}</span></td></tr>
+            <tr><th>Originally marked by</th><td>{% if record.marked_by %}{{ record.marked_by.name }}{% else %}Admin{% endif %}</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <form method="post">
+        {% csrf_token %}
+        <fieldset>
+          <legend>Change the status</legend>
+
+          {% for e in form.non_field_errors %}<p class="error" role="alert">{{ e }}</p>{% endfor %}
+
+          <label for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>
+          {{ form.status }}
+          {% for e in form.status.errors %}<p class="error">{{ e }}</p>{% endfor %}
+
+          <label for="{{ form.reason.id_for_label }}">{{ form.reason.label }}</label>
+          {{ form.reason }}
+          {% for e in form.reason.errors %}<p class="error">{{ e }}</p>{% endfor %}
+
+          <div class="form-actions">
+            <button type="submit">Save correction</button>
+            <a href="{% if issue %}{% url 'issue_detail' issue.id %}{% else %}{% url 'manage_attendance' %}?student={{ record.student_id }}{% endif %}">Cancel</a>
+          </div>
+        </fieldset>
+      </form>
+
+      <form method="post" action="{% url 'delete_attendance' record.id %}{% if issue %}?issue={{ issue.id }}{% endif %}"
+            onsubmit="return confirm('Delete this attendance record? The deletion is kept in the log.');">
+        {% csrf_token %}
+        <fieldset>
+          <legend>Delete this record</legend>
+          <p class="hint">Use this when the class never took place or the record was created by mistake.</p>
+          <label for="delete-reason">Reason</label>
+          <textarea id="delete-reason" name="reason" rows="2" required minlength="5" placeholder="Why is it being deleted?"></textarea>
+          <div class="form-actions"><button type="submit" class="danger">Delete record</button></div>
+        </fieldset>
+      </form>
+
+      {% if history %}
+      <h2>Changes already made to this record</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>When</th><th>From</th><th>To</th><th>Reason</th><th>By</th></tr></thead>
+          <tbody>
+            {% for c in history %}
+            <tr>
+              <td>{{ c.changed_at|date:"d M Y, H:i" }}</td>
+              <td>{{ c.old_status|default:"(none)" }}</td>
+              <td>{{ c.new_status|default:"(deleted)" }}</td>
+              <td class="details">{{ c.reason|linebreaksbr }}</td>
+              <td>{{ c.changed_by.get_full_name|default:c.changed_by.username|default:"-" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </section>
+{% endblock %}

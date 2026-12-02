@@ -4,14 +4,17 @@ from datetime import date, datetime
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
+from django.db import transaction
 from django.db.models import Max, Q
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 
 from .attendance import combine, summarize
-from .forms import (ClassForm, IssueForm, SignupForm, TermSettingsForm, TimetableUploadForm)
-from .models import (STATUS_CHOICES, AttendanceRecord, Issue, IssueType, SchoolSettings, Subject, Teacher,
+from .forms import (AttendanceAddForm, AttendanceCorrectionForm, ClassForm, IssueForm, IssueResponseForm, SignupForm,
+                    TermSettingsForm, TimetableUploadForm)
+from .models import (STATUS_CHOICES, AttendanceCorrection, AttendanceRecord, Issue, IssueType, SchoolSettings, Subject, Teacher,
                      TimetableEntry)
 from .roles import ADMIN, STUDENT, TEACHER, get_role, role_required, students_queryset, teacher_of
 from .services import (build_timetable, count_records, flagged, get_term, load_entries, next_class, records_in,
@@ -106,6 +109,7 @@ def _admin_home(request):
         "term": term, "policy": school.policy, "subjects": subjects, "at_risk": at_risk,
         "student_count": len(students), "teacher_count": Teacher.objects.count(),
         "subject_count": len(subjects), "issue_count": Issue.objects.count(),
+        "open_issue_count": Issue.objects.filter(status="Open").count(),
     }
     return render(request, "home_admin.html", context)
 
@@ -132,7 +136,7 @@ def _student_attendance(request):
                          min(term["end"], date.today()), school.policy)
     context = {
         "term": term, "terms": terms, "policy": school.policy,
-        "subject_rows": rows, "overall": overall, "flagged": flagged(rows),
+        "subject_rows": rows, "overall": overall, "flagged": flagged(rows),   # NOT called "rows": the timetable grid below uses that name
         "chart": build_chart(weeks, school.policy),
         **build_timetable(load_entries()),
     }
@@ -345,17 +349,194 @@ def issues(request):
     # SEARCH + FILTER: every condition becomes part of the SQL WHERE clause
     all_issues = Issue.objects.select_related("author", "category")
     chosen = request.GET.get("category", "")
+    status = request.GET.get("status", "")
     q = request.GET.get("q", "").strip()
     if chosen.isdigit():
         all_issues = all_issues.filter(category_id=int(chosen))
+    if status in ("Open", "Resolved"):
+        all_issues = all_issues.filter(status=status)
     if q:
         all_issues = all_issues.filter(
             Q(details__icontains=q) | Q(author__first_name__icontains=q) | Q(author__username__icontains=q)
         )
     teacher_users = set(Teacher.objects.exclude(user=None).values_list("user_id", flat=True))
     rows = [{"issue": i, "from_teacher": i.author_id in teacher_users} for i in all_issues]
-    context = {"rows": rows, "types": IssueType.objects.all(), "chosen": chosen, "q": q}
+    context = {"rows": rows, "types": IssueType.objects.all(), "chosen": chosen, "q": q, "status": status,
+               "open_count": Issue.objects.filter(status="Open").count()}
     return render(request, "issues.html", context)
+
+
+# =====================================================================
+#  ADMIN: ISSUE DETAIL (reply + resolve) and ATTENDANCE CORRECTIONS
+# =====================================================================
+def _linked_issue(request):
+    """The complaint an admin is working on (?issue=3), so every correction is linked to it."""
+    raw = request.GET.get("issue", "")
+    return Issue.objects.filter(id=int(raw)).first() if raw.isdigit() else None
+
+
+def _with_issue(url, issue):
+    return f"{url}?issue={issue.id}" if issue else url
+
+
+def _after_correction(student_id, issue):
+    """Where to go after a correction: back to the complaint, or to that student's records."""
+    if issue:
+        return reverse("issue_detail", args=[issue.id])
+    return f"{reverse('manage_attendance')}?student={student_id}"
+
+
+def _log_correction(request, student, subject, day, old, new, reason, issue):
+    AttendanceCorrection.objects.create(student=student, subject=subject, date=day, old_status=old,
+                                        new_status=new, reason=reason, changed_by=request.user, issue=issue)
+
+
+def _optional_date(text):
+    try:
+        return datetime.strptime(text or "", "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+@role_required(ADMIN)
+def issue_detail(request, issue_id):
+    issue = get_object_or_404(Issue.objects.select_related("author", "category", "resolved_by"), id=issue_id)
+    from_teacher = Teacher.objects.filter(user=issue.author).exists()
+
+    if request.method == "POST":
+        if "reopen" in request.POST:
+            issue.status, issue.resolved_by, issue.resolved_at = "Open", None, None
+            issue.save(update_fields=["status", "resolved_by", "resolved_at"])
+            messages.success(request, "Issue reopened.")
+            return redirect("issue_detail", issue_id=issue.id)
+        form = IssueResponseForm(request.POST)
+        if form.is_valid():
+            issue.admin_response = form.cleaned_data["admin_response"]
+            issue.status = "Resolved"
+            issue.resolved_by = request.user
+            issue.resolved_at = timezone.now()
+            issue.save(update_fields=["admin_response", "status", "resolved_by", "resolved_at"])
+            messages.success(request, "Reply saved and the issue is marked Resolved.")
+            return redirect("issues")
+    else:
+        form = IssueResponseForm(initial={"admin_response": issue.admin_response})
+
+    context = {
+        "issue": issue, "form": form, "from_teacher": from_teacher,
+        "corrections": issue.corrections.select_related("subject", "changed_by"),
+        "day": f"{issue.date_concerned:%Y-%m-%d}",
+    }
+    return render(request, "issue_detail.html", context)
+
+
+@role_required(ADMIN)
+def manage_attendance(request):
+    """Search every attendance record (the SQL WHERE is built from whatever filters are filled in)."""
+    records = AttendanceRecord.objects.select_related("student", "subject", "marked_by")
+    student_id, subject_id = request.GET.get("student", ""), request.GET.get("subject", "")
+    status = request.GET.get("status", "")
+    date_from, date_to = _optional_date(request.GET.get("date_from")), _optional_date(request.GET.get("date_to"))
+
+    if student_id.isdigit():
+        records = records.filter(student_id=int(student_id))
+    if subject_id.isdigit():
+        records = records.filter(subject_id=int(subject_id))
+    if status in STATUSES:
+        records = records.filter(status=status)
+    if date_from:
+        records = records.filter(date__gte=date_from)
+    if date_to:
+        records = records.filter(date__lte=date_to)
+
+    records = records.order_by("-date", "student__first_name", "subject__name")
+    context = {
+        "records": list(records[:200]), "total": records.count(),
+        "students": students_queryset(), "subjects": Subject.objects.all(), "statuses": STATUSES,
+        "chosen_student": student_id, "chosen_subject": subject_id, "chosen_status": status,
+        "date_from": date_from.isoformat() if date_from else "", "date_to": date_to.isoformat() if date_to else "",
+        "issue": _linked_issue(request),
+    }
+    return render(request, "manage_attendance.html", context)
+
+
+@role_required(ADMIN)
+def edit_attendance(request, record_id):
+    record = get_object_or_404(AttendanceRecord.objects.select_related("student", "subject", "marked_by"), id=record_id)
+    issue = _linked_issue(request)
+
+    if request.method == "POST":
+        form = AttendanceCorrectionForm(request.POST)
+        if form.is_valid():
+            old, new = record.status, form.cleaned_data["status"]
+            if new == old:
+                form.add_error("status", f"The record already says {old}. Choose a different status.")
+            else:
+                with transaction.atomic():                     # the change and its log line are saved together or not at all
+                    record.status = new
+                    record.save(update_fields=["status"])
+                    _log_correction(request, record.student, record.subject, record.date, old, new,
+                                    form.cleaned_data["reason"], issue)
+                messages.success(request, f"Changed {record.subject.name} on {record.date:%d %b %Y} from {old} to {new}.")
+                return redirect(_after_correction(record.student_id, issue))
+    else:
+        form = AttendanceCorrectionForm(initial={"status": record.status})
+
+    context = {
+        "form": form, "record": record, "issue": issue,
+        "history": AttendanceCorrection.objects.filter(student=record.student, subject=record.subject, date=record.date)
+                                               .select_related("changed_by"),
+    }
+    return render(request, "attendance_edit.html", context)
+
+
+@role_required(ADMIN)
+def delete_attendance(request, record_id):
+    record = get_object_or_404(AttendanceRecord.objects.select_related("student", "subject"), id=record_id)
+    issue = _linked_issue(request)
+    edit_url = _with_issue(reverse("edit_attendance", args=[record.id]), issue)
+    if request.method != "POST":
+        return redirect(edit_url)
+
+    reason = request.POST.get("reason", "").strip()
+    if len(reason) < 5:
+        messages.error(request, "Please write a reason (at least 5 characters) before deleting a record.")
+        return redirect(edit_url)
+    with transaction.atomic():
+        _log_correction(request, record.student, record.subject, record.date, record.status, "", reason, issue)
+        record.delete()
+    messages.success(request, f"Deleted the {record.subject.name} record of {record.date:%d %b %Y}.")
+    return redirect(_after_correction(record.student_id, issue))
+
+
+@role_required(ADMIN)
+def add_attendance(request):
+    issue = _linked_issue(request)
+    today = date.today()
+
+    if request.method == "POST":
+        form = AttendanceAddForm(request.POST)
+        if form.is_valid():
+            d = form.cleaned_data
+            existing = AttendanceRecord.objects.filter(student=d["student"], subject=d["subject"], date=d["date"]).first()
+            if existing:
+                form.add_error(None, f"A record already exists for that student, subject and day ({existing.status}). "
+                                     "Edit that record instead.")
+            else:
+                with transaction.atomic():
+                    AttendanceRecord.objects.create(student=d["student"], subject=d["subject"], date=d["date"],
+                                                    status=d["status"], marked_by=None)      # None = added by an admin
+                    _log_correction(request, d["student"], d["subject"], d["date"], "", d["status"], d["reason"], issue)
+                messages.success(request, f"Added {d['status']} for {d['subject'].name} on {d['date']:%d %b %Y}.")
+                return redirect(_after_correction(d["student"].id, issue))
+    else:
+        initial = {"date": _parse_date(request.GET.get("date"), today), "status": "Present"}
+        if request.GET.get("student", "").isdigit():
+            initial["student"] = int(request.GET["student"])
+        if request.GET.get("subject", "").isdigit():
+            initial["subject"] = int(request.GET["subject"])
+        form = AttendanceAddForm(initial=initial)
+
+    return render(request, "attendance_add.html", {"form": form, "issue": issue})
 
 
 # =====================================================================

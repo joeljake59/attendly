@@ -176,16 +176,63 @@ class IssueType(models.Model):
         return self.name
 
 
+ISSUE_STATUS_CHOICES = [("Open", "Open"), ("Resolved", "Resolved")]
+
+
 class Issue(models.Model):
-    """What students and teachers send from the "Report an issue" page. Admins can read them."""
+    """
+    What students and teachers send from the "Report an issue" page.
+    Admins read it, correct the attendance if needed, write a reply and mark it Resolved.
+    """
     author = models.ForeignKey(User, on_delete=models.CASCADE, related_name="issues")
     category = models.ForeignKey(IssueType, on_delete=models.PROTECT)
     date_concerned = models.DateField()
     details = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=10, choices=ISSUE_STATUS_CHOICES, default="Open")
+    admin_response = models.TextField(blank=True)
+    resolved_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="resolved_issues")
+    resolved_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            check(Q(status__in=[value for value, _ in ISSUE_STATUS_CHOICES]), "issue_status_valid",
+                  "Status must be Open or Resolved."),
+        ]
 
     def __str__(self):
         return f"{self.category} from {self.author}"
+
+
+# ---------------- ATTENDANCE CORRECTIONS (audit log) ----------------
+class AttendanceCorrection(models.Model):
+    """
+    One line for every change an admin makes to attendance, with the reason.
+    old_status "" means the record did not exist (it was added); new_status "" means it was deleted.
+    The log keeps student, subject and date itself, so it survives even when the record is deleted.
+    """
+    student = models.ForeignKey(User, on_delete=models.CASCADE, related_name="attendance_corrections")
+    subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name="corrections")
+    date = models.DateField()
+    old_status = models.CharField(max_length=10, blank=True)
+    new_status = models.CharField(max_length=10, blank=True)
+    reason = models.TextField()
+    changed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="corrections_made")
+    changed_at = models.DateTimeField(auto_now_add=True)
+    issue = models.ForeignKey(Issue, null=True, blank=True, on_delete=models.SET_NULL,
+                              related_name="corrections")
+
+    class Meta:
+        ordering = ["-changed_at"]
+        constraints = [
+            check(Q(old_status__in=["", *[value for value, _ in STATUS_CHOICES]]), "correction_old_status_valid",
+                  "Old status must be empty, Present, Late or Absent."),
+            check(Q(new_status__in=["", *[value for value, _ in STATUS_CHOICES]]), "correction_new_status_valid",
+                  "New status must be empty, Present, Late or Absent."),
+        ]
+
+    def __str__(self):
+        return f"{self.student} {self.subject} {self.date}: {self.old_status or 'none'} -> {self.new_status or 'deleted'}"

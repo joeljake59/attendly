@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Add attendance record{% endblock %}
+
+{% block content %}
+    <section class="narrow">
+      <h1>Add a missing record</h1>
+      <p>Use this when a class was never marked. If a record already exists for that student, subject and day, correct it instead.</p>
+      {% if issue %}<p class="note">This record will be linked to issue #{{ issue.id }}.</p>{% endif %}
+
+      <form method="post">
+        {% csrf_token %}
+        <fieldset>
+          <legend>Record details</legend>
+
+          {% for e in form.non_field_errors %}<p class="error" role="alert">{{ e }}</p>{% endfor %}
+
+          <label for="{{ form.student.id_for_label }}">{{ form.student.label }}</label>
+          {{ form.student }}
+          {% for e in form.student.errors %}<p class="error">{{ e }}</p>{% endfor %}
+
+          <label for="{{ form.subject.id_for_label }}">{{ form.subject.label }}</label>
+          {{ form.subject }}
+          {% for e in form.subject.errors %}<p class="error">{{ e }}</p>{% endfor %}
+
+          <label for="{{ form.date.id_for_label }}">{{ form.date.label }}</label>
+          {{ form.date }}
+          {% for e in form.date.errors %}<p class="error">{{ e }}</p>{% endfor %}
+
+          <label for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>
+          {{ form.status }}
+          {% for e in form.status.errors %}<p class="error">{{ e }}</p>{% endfor %}
+
+          <label for="{{ form.reason.id_for_label }}">{{ form.reason.label }}</label>
+          {{ form.reason }}
+          {% for e in form.reason.errors %}<p class="error">{{ e }}</p>{% endfor %}
+
+          <div class="form-actions">
+            <button type="submit">Add record</button>
+            <a href="{% if issue %}{% url 'issue_detail' issue.id %}{% else %}{% url 'manage_attendance' %}{% endif %}">Cancel</a>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+{% endblock %}

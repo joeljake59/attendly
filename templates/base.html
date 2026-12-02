@@ -33,7 +33,8 @@
         {% endif %}
         {% if is_admin %}
           <a {% if page == 'timetable' or page == 'add_class' or page == 'edit_class' %}class="active" aria-current="page"{% endif %} href="{% url 'timetable' %}">Timetable</a>
-          <a {% if page == 'issues' %}class="active" aria-current="page"{% endif %} href="{% url 'issues' %}">Issues</a>
+          <a {% if page == 'manage_attendance' or page == 'add_attendance' or page == 'edit_attendance' %}class="active" aria-current="page"{% endif %} href="{% url 'manage_attendance' %}">Attendance</a>
+          <a {% if page == 'issues' or page == 'issue_detail' %}class="active" aria-current="page"{% endif %} href="{% url 'issues' %}">Issues</a>
         {% endif %}
       </nav>
 

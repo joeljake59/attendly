@@ -2,8 +2,10 @@ from datetime import date
 
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.models import User
 
-from .models import Issue, SchoolSettings, Teacher, TimetableEntry
+from .models import STATUS_CHOICES, Issue, SchoolSettings, Subject, Teacher, TimetableEntry
+from .roles import students_queryset
 from .timetable import parse_timetable_csv
 
 
@@ -113,3 +115,58 @@ class IssueForm(forms.ModelForm):
         if len(details) < 10:
             raise forms.ValidationError("Please write at least 10 characters.")
         return details
+
+
+# ---------------- ADMIN: CORRECT ATTENDANCE ----------------
+def _clean_reason(text):
+    text = (text or "").strip()
+    if len(text) < 5:
+        raise forms.ValidationError("Please write a reason (at least 5 characters). It is kept in the correction log.")
+    return text
+
+
+class AttendanceCorrectionForm(forms.Form):
+    """Change the status of ONE existing attendance record."""
+    status = forms.ChoiceField(label="New status", choices=STATUS_CHOICES)
+    reason = forms.CharField(
+        label="Reason for the change",
+        widget=forms.Textarea(attrs={"rows": 3, "placeholder": "e.g. Teacher confirmed the student was present"}),
+    )
+
+    def clean_reason(self):
+        return _clean_reason(self.cleaned_data.get("reason"))
+
+
+class AttendanceAddForm(AttendanceCorrectionForm):
+    """Add a record that is missing (for example a class the teacher forgot to mark)."""
+    student = forms.ModelChoiceField(label="Student", queryset=User.objects.none(), empty_label="Choose a student")
+    subject = forms.ModelChoiceField(label="Subject", queryset=Subject.objects.all(), empty_label="Choose a subject")
+    date = forms.DateField(label="Date of the class", widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}))
+
+    field_order = ["student", "subject", "date", "status", "reason"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["student"].queryset = students_queryset()
+        self.fields["student"].label_from_instance = lambda user: user.get_full_name() or user.username
+        self.fields["status"].label = "Status"
+
+    def clean_date(self):
+        chosen = self.cleaned_data["date"]
+        if chosen > date.today():
+            raise forms.ValidationError("The date cannot be in the future.")
+        return chosen
+
+
+class IssueResponseForm(forms.Form):
+    """The admin's reply to a reported issue. Saving it marks the issue Resolved."""
+    admin_response = forms.CharField(
+        label="Reply to the sender",
+        widget=forms.Textarea(attrs={"rows": 4, "placeholder": "What was checked and what was changed..."}),
+    )
+
+    def clean_admin_response(self):
+        text = (self.cleaned_data.get("admin_response") or "").strip()
+        if len(text) < 5:
+            raise forms.ValidationError("Please write at least 5 characters.")
+        return text
